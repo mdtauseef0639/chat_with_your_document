@@ -11,8 +11,11 @@ export type DocumentStatus = "processing" | "ready" | "failed";
 export interface DocumentSummary {
   id: string;
   name: string;
+  /** "processing" only until the FIRST version is ready. */
   status: DocumentStatus;
-  /** 1 for the first upload, 2 after the first "new version", ... */
+  /** A newer version is being processed; answers still come from the current one until it's ready. */
+  updating: boolean;
+  /** Version currently used for answers (0 = none yet). */
   versionNumber: number;
   pageCount: number | null;
   error: string | null;

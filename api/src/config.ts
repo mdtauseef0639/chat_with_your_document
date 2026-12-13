@@ -7,6 +7,12 @@ const EnvSchema = z.object({
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   JWT_SECRET: z.string().min(16, "JWT_SECRET must be at least 16 characters"),
   GEMINI_API_KEY: z.string().default(""),
+  // Model names are configurable so a renamed/retired model is an env change, not a code change.
+  GEMINI_PARSE_MODEL: z.string().default("gemini-2.5-flash"),
+  GEMINI_CHAT_MODEL: z.string().default("gemini-2.5-flash"),
+  GEMINI_EMBED_MODEL: z.string().default("gemini-embedding-001"),
+  EMBED_DIMENSIONS: z.coerce.number().int().default(768),
+  MAX_UPLOAD_MB: z.coerce.number().default(25),
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
   NODE_ENV: z.string().default("development"),
   // Only send the session cookie over HTTPS. Must be "true" when deployed behind HTTPS,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRequireUser } from "@/lib/useUser";
+import { DocumentsPanel } from "@/components/DocumentsPanel";
 
 export default function HomePage() {
   const { user, logout } = useRequireUser();
@@ -20,8 +21,8 @@ export default function HomePage() {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-10 text-stone-600">
-        Signed in. Documents and chat come next.
+      <main className="mx-auto max-w-3xl px-4 py-8">
+        <DocumentsPanel />
       </main>
     </div>
   );

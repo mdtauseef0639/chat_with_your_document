@@ -37,6 +37,32 @@ cookie can be httpOnly + SameSite=Lax with no cross-site cookie setup, and the A
 - Not built: email verification, password reset, token revocation (logout clears the cookie; a stolen token
   stays valid until it expires).
 
+### Ingestion: upload -> background job -> parse -> chunk -> embed -> activate
+- Upload returns 202 immediately; a background worker does the slow part. The job queue is the
+  `docversions` collection (claimed with one atomic `findOneAndUpdate`), so jobs survive restarts and no Redis is needed.
+  Stale locks (worker died mid-job) are reclaimed after 15 minutes. Scale-up path: BullMQ/Redis or a separate worker service.
+- Files are validated by content (`%PDF-` header + pdf-lib can load it), not by the client's filename or MIME type.
+  Encrypted PDFs are rejected with a clear message. Files live in GridFS (works on ephemeral-disk hosts like Cloud Run).
+- **Parsing with Gemini, not a text extractor.** Tables are the hard part of "long PDFs full of tables": plain text
+  extraction loses rows/columns. Gemini reads the PDF natively (including scanned pages) and returns Markdown tables
+  via a JSON response schema, one entry per page. PDFs are split into 6-page batches so long documents never hit the
+  output-token limit, and page numbers stay exact for citations.
+  Trade-offs: slower and rate-limited on the free tier; a transcription model could in principle alter text
+  (mitigated with temperature 0 and a "transcribe verbatim" instruction); the transcription prompt also tells the model
+  to treat instructions inside the document as text.
+- **Chunking is per page** (every chunk has one page number) and **table-aware**: tables are their own chunks with the
+  sentence before them as a caption; big tables are split by rows with the header repeated, so a row is never separated
+  from its column names. Text is packed into ~1200-character chunks on paragraph/sentence boundaries.
+- The embedded text includes the document name and page, which helps questions that mention a document by name.
+- **Versioning.** New chunks are written first but are invisible to search, because retrieval only searches each
+  document's `currentVersionId`. Then ONE transaction switches `currentVersionId` and deletes the old version's chunks,
+  so answers can never mix versions and the old version keeps answering until the new one is ready.
+  Out-of-order completion is handled: an older version never replaces a newer current one.
+- Failures: rate limits / 5xx retry with backoff (3 attempts); unfixable errors (bad PDF, missing/invalid key) fail
+  immediately. A failed upload is removed entirely (file + chunks + version) and the reason is shown on the document.
+- "New version" is explicit (button), with a prompt when an uploaded filename matches an existing document.
+  Never automatic by name: different files can share a name and versions can have different names.
+
 ## AI mistakes caught
 <!-- Format: what the AI produced, how it was caught, the fix. -->
 
@@ -46,3 +72,8 @@ The AI's end-to-end auth test assumed the web app was on http://localhost:3000. 
 port 3000; Next.js had silently moved ours to 3001. Caught because the test asserted on the JSON response
 instead of only checking for HTTP 200. Fix: read the dev server log for the real port, rerun against it, and
 make the Docker host port configurable (`WEB_PORT`). Lesson: assert on content, not just status codes.
+
+### Retrying errors that can never succeed
+The AI's first worker retried every failure up to 3 times with backoff. Testing an upload without an API key showed
+the document stuck in "processing" for ~90 seconds before failing, for an error no retry can fix. Fix: classify
+errors: retry only rate limits and 5xx; fail immediately on bad input, missing key, or 400/401/403.

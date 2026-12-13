@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import { config } from "./config";
 import { dbState } from "./db";
 import { authRouter } from "./routes/auth";
+import { documentsRouter } from "./routes/documents";
 
 export function createApp() {
   const app = express();
@@ -21,7 +22,8 @@ export function createApp() {
   });
 
   app.use("/auth", authRouter);
-  // Next: /documents, /chat
+  app.use("/documents", documentsRouter);
+  // Next: /chat
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
