@@ -6,7 +6,11 @@ import { startWorker } from "./ingest/worker";
 
 async function main() {
   await connectDb();
-  await ensureSearchIndexes();
+  // Non-fatal: on some hosted tiers indexes must be created in the Atlas UI instead (see README).
+  // Uploads still work without them; questions fail until they exist.
+  await ensureSearchIndexes().catch((err) =>
+    console.error("[search] could not create search indexes automatically:", err instanceof Error ? err.message : err),
+  );
   startWorker();
   const app = createApp();
   app.listen(config.PORT, () => {

@@ -1,0 +1,29 @@
+# Render Blueprint for the API (free plan). The website is deployed on Vercel (see README).
+# Secrets marked `sync: false` are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: virallens-rag-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # The browser only ever talks to the Vercel site over HTTPS; the cookie must be Secure there.
+      - key: COOKIE_SECURE
+        value: "true"
+      # Requests arrive via Vercel's rewrite and then Render's load balancer.
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      - key: WEB_ORIGIN
+        sync: false

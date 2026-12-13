@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PublicUser } from "@virallens/shared";
 import { api, ApiError } from "./api";
+import { waitForApi } from "./wake";
 
 /**
  * Loads the signed-in user. Redirects to /login when there is no valid session.
@@ -12,14 +13,20 @@ import { api, ApiError } from "./api";
 export function useRequireUser() {
   const router = useRouter();
   const [user, setUser] = useState<PublicUser | null>(null);
+  const [waking, setWaking] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    api<PublicUser>("/auth/me")
-      .then((u) => !cancelled && setUser(u))
-      .catch((err) => {
-        if (err instanceof ApiError && err.status === 401) router.replace("/login");
-      });
+    (async () => {
+      await waitForApi(() => !cancelled && setWaking(true));
+      if (cancelled) return;
+      setWaking(false);
+      try {
+        setUser(await api<PublicUser>("/auth/me"));
+      } catch (err) {
+        if (!cancelled && err instanceof ApiError && err.status === 401) router.replace("/login");
+      }
+    })();
     return () => {
       cancelled = true;
     };
@@ -30,5 +37,5 @@ export function useRequireUser() {
     router.replace("/login");
   }, [router]);
 
-  return { user, logout };
+  return { user, logout, waking };
 }

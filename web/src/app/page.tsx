@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AskResponse, ChatMessage, ChatSummary } from "@virallens/shared";
 import { api, postJson } from "@/lib/api";
 import { useRequireUser } from "@/lib/useUser";
+import { WAKING_MESSAGE } from "@/lib/wake";
 import { useDocuments } from "@/lib/useDocuments";
 import { Sidebar } from "@/components/Sidebar";
 import { DocumentsCard } from "@/components/DocumentsCard";
@@ -16,7 +17,7 @@ function displayName(email: string) {
 }
 
 export default function HomePage() {
-  const { user, logout } = useRequireUser();
+  const { user, logout, waking } = useRequireUser();
   const docs = useDocuments();
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [chatId, setChatId] = useState<string | null>(null);
@@ -77,7 +78,16 @@ export default function HomePage() {
     }
   }
 
-  if (!user) return <main className="p-8 text-sm text-slate-400">Loading…</main>;
+  if (!user) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center p-8">
+        <p className="flex max-w-sm items-center gap-2 text-sm text-slate-500">
+          <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-sky-500" />
+          {waking ? WAKING_MESSAGE : "Loading…"}
+        </p>
+      </main>
+    );
+  }
 
   const inConversation = messages.length > 0 || pending !== null;
 

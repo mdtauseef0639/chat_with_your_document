@@ -13,7 +13,7 @@ export function createApp() {
   app.disable("x-powered-by");
   // Requests arrive through the Next.js rewrite (one proxy hop): use its X-Forwarded-For
   // so rate limiting sees the real client IP instead of the Next.js server's.
-  app.set("trust proxy", 1);
+  app.set("trust proxy", config.TRUST_PROXY_HOPS);
   app.use(cors({ origin: config.WEB_ORIGIN, credentials: true }));
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());

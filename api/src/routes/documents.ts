@@ -46,6 +46,9 @@ async function validatePdf(file: Express.Multer.File | undefined): Promise<Valid
   try {
     const pages = await inspectPdf(file.buffer);
     if (pages === 0) return "This PDF has no pages";
+    if (pages > config.MAX_PAGES_PER_PDF) {
+      return `This PDF has ${pages} pages. This demo accepts up to ${config.MAX_PAGES_PER_PDF} pages per file.`;
+    }
   } catch (err) {
     if (err instanceof Error && /encrypt/i.test(err.message)) return "Password-protected PDFs aren't supported";
     return "This PDF is damaged or can't be read";
@@ -106,6 +109,10 @@ documentsRouter.get("/:id", async (req, res) => {
 /** Upload a new document. Processing happens in the background; poll the list for status. */
 documentsRouter.post("/", receiveFile, async (req, res) => {
   const userId = currentUserId(req);
+  if ((await DocumentModel.countDocuments({ userId })) >= config.MAX_DOCS_PER_USER) {
+    res.status(400).json({ error: `This demo allows up to ${config.MAX_DOCS_PER_USER} documents per account. Delete one to upload another.` });
+    return;
+  }
   const pdf = await validatePdf(req.file);
   if (typeof pdf === "string") {
     res.status(400).json({ error: pdf });

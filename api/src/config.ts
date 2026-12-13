@@ -14,6 +14,11 @@ const EnvSchema = z.object({
   GEMINI_EMBED_MODEL: z.string().default("gemini-embedding-001"),
   EMBED_DIMENSIONS: z.coerce.number().int().default(768),
   MAX_UPLOAD_MB: z.coerce.number().default(25),
+  // Guard rails for a public demo on a free AI quota.
+  MAX_DOCS_PER_USER: z.coerce.number().int().default(10),
+  MAX_PAGES_PER_PDF: z.coerce.number().int().default(60),
+  // Proxy hops in front of the API (Next.js rewrite = 1; Vercel + Render = 2). Used for client IPs in rate limits.
+  TRUST_PROXY_HOPS: z.coerce.number().int().default(1),
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
   NODE_ENV: z.string().default("development"),
   // Only send the session cookie over HTTPS. Must be "true" when deployed behind HTTPS,
