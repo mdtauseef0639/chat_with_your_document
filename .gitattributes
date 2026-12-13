@@ -1,0 +1,5 @@
+# Store text files with LF line endings so Docker/Linux builds behave the same on every machine.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.ico binary

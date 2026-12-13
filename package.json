@@ -1,0 +1,19 @@
+{
+  "name": "virallens-rag",
+  "private": true,
+  "description": "Chat with your documents: multi-user RAG app (Next.js + Express + MongoDB Atlas Vector Search + Gemini)",
+  "workspaces": [
+    "packages/*",
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev -w api\" \"npm run dev -w web\"",
+    "db": "docker compose up -d mongo",
+    "build": "npm run build -w api && npm run build -w web",
+    "typecheck": "npm run typecheck -w api && npm run typecheck -w web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

@@ -1,0 +1,28 @@
+import { z } from "zod";
+
+// Validate environment variables once at startup, so a missing secret fails fast
+// with a clear message instead of a confusing error deep inside a request.
+const EnvSchema = z.object({
+  PORT: z.coerce.number().default(4000),
+  MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
+  JWT_SECRET: z.string().min(16, "JWT_SECRET must be at least 16 characters"),
+  GEMINI_API_KEY: z.string().default(""),
+  WEB_ORIGIN: z.string().default("http://localhost:3000"),
+  NODE_ENV: z.string().default("development"),
+});
+
+const parsed = EnvSchema.safeParse(process.env);
+if (!parsed.success) {
+  console.error("Invalid environment configuration:");
+  for (const issue of parsed.error.issues) {
+    console.error(`  - ${issue.path.join(".")}: ${issue.message}`);
+  }
+  process.exit(1);
+}
+
+export const config = parsed.data;
+export const isProduction = config.NODE_ENV === "production";
+
+if (!config.GEMINI_API_KEY) {
+  console.warn("GEMINI_API_KEY is not set: uploads and chat will fail until it is added to .env");
+}

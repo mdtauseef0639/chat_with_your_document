@@ -1,0 +1,46 @@
+# One command starts everything:  docker compose up --build
+# Then open http://localhost:3000
+
+services:
+  mongo:
+    # MongoDB with Atlas Search + Vector Search, running locally.
+    image: mongodb/mongodb-atlas-local:8
+    ports:
+      - "27017:27017"
+    volumes:
+      # Named volume: data survives container restarts.
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    env_file: .env
+    environment:
+      # "mongo" is the service name above: Compose puts all services on one network
+      # where each service is reachable by its name.
+      MONGODB_URI: mongodb://mongo:27017/virallens?directConnection=true
+      WEB_ORIGIN: http://localhost:3000
+      PORT: "4000"
+      NODE_ENV: production
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        API_INTERNAL_URL: http://api:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+  mongo-config:
