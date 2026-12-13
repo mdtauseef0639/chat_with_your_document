@@ -83,6 +83,19 @@ cookie can be httpOnly + SameSite=Lax with no cross-site cookie setup, and the A
   Not built: query rewriting for very short follow-ups (retrieval uses the question as asked).
 - Asking is rate-limited per user (15/min), since every question costs AI calls.
 
+### Delete means gone
+- `DELETE /documents/:id` (owner only, 404 otherwise) runs ONE transaction: document, every version (including
+  ones still queued or processing), every chunk/embedding, and every chat answer built from it. Then the PDFs are
+  removed from GridFS (not transactional; done right after commit).
+- **Answers are redacted as a whole, not just their citation links.** The answer text itself contains information
+  taken from the document ("24 days of leave"), so removing only the [1] link would leave the data behind.
+  The user's own questions are kept. Redacted answers show "This answer was removed because a document it was based
+  on has been deleted." Trade-off: an answer citing two documents disappears when either is deleted (safer than
+  trying to cut out the sentences that came from one).
+- Race with the worker: if a version is mid-processing when its document is deleted, the worker notices the document
+  is gone (at activation or on failure) and discards everything it created.
+- The UI asks for confirmation and says plainly it can't be undone. No soft delete / trash: "gone" means gone.
+
 ## AI mistakes caught
 <!-- Format: what the AI produced, how it was caught, the fix. -->
 
@@ -123,3 +136,6 @@ thinking for transcription. Lesson: verify external API facts against the live A
   - User with no documents -> "no processed documents yet"; another user's chat id -> 404.
   - Browser: citation [1] opens the exact table text; refusal shown as "Not found in your documents";
     history restored after reload; layout stacks correctly at 375px width.
+- Delete: another user / invalid id -> 404; owner delete -> the earlier cited answer is redacted (no text, no
+  citations); asking again returns nothing; database afterwards has 0 documents, versions, chunks, citing messages,
+  and no orphaned GridFS files or file chunks anywhere.

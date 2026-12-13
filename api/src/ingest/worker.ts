@@ -58,6 +58,11 @@ async function claimNext(): Promise<DocVersionDoc | null> {
 
 async function handleFailure(job: DocVersionDoc, err: unknown) {
   console.error(`[worker] doc ${job.documentId} v${job.versionNumber} attempt ${job.attempts} failed:`, err);
+  // Document deleted while we were working on it: remove anything this job created, don't retry.
+  if (!(await DocumentModel.exists({ _id: job.documentId }).catch(() => true))) {
+    await discardVersion(job).catch((e) => console.error("[worker] cleanup after delete failed:", e));
+    return;
+  }
   // Retrying can't fix bad input, a missing/invalid key or a rejected file: fail those immediately.
   const unfixable = err instanceof UserFacingError || (err instanceof ApiError && [400, 401, 403, 404].includes(err.status));
   const permanent = unfixable || job.attempts >= MAX_ATTEMPTS;

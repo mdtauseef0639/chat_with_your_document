@@ -29,6 +29,8 @@ const messageSchema = new Schema(
     content: { type: String, required: true },
     citations: { type: [citationSchema], default: [] },
     refused: { type: Boolean, default: false },
+    /** Answer text removed because a document it was based on was deleted. */
+    redacted: { type: Boolean, default: false },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

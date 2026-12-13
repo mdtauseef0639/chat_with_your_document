@@ -13,8 +13,20 @@ function detail(doc: DocumentSummary) {
   return doc.updating ? `${base} · answering from v${doc.versionNumber} until the new version is ready` : base;
 }
 
-export function DocumentsCard({ state }: { state: DocumentsState }) {
-  const { docs, uploading, uploadNew, uploadVersion, error } = state;
+export function DocumentsCard({ state, onDeleted }: { state: DocumentsState; onDeleted?: (redactedAnswers: number) => void }) {
+  const { docs, uploading, uploadNew, uploadVersion, deleteDoc, error } = state;
+  const [deleting, setDeleting] = useState<string | null>(null);
+
+  async function onDelete(doc: DocumentSummary) {
+    const ok = window.confirm(
+      `Delete "${doc.name}" permanently?\n\nThis removes the file, all of its versions, its search index, and any earlier answers that were based on it. This can't be undone.`,
+    );
+    if (!ok) return;
+    setDeleting(doc.id);
+    const redacted = await deleteDoc(doc.id);
+    setDeleting(null);
+    if (redacted !== null) onDeleted?.(redacted);
+  }
   const newInput = useRef<HTMLInputElement>(null);
   const versionInput = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<string | null>(null);
@@ -101,6 +113,15 @@ export function DocumentsCard({ state }: { state: DocumentsState }) {
                   New version
                 </button>
               )}
+              <button
+                onClick={() => void onDelete(d)}
+                disabled={deleting === d.id}
+                aria-label={`Delete ${d.name}`}
+                title="Delete permanently"
+                className="shrink-0 rounded-full px-2 py-1 text-[11px] text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+              >
+                {deleting === d.id ? "Deleting…" : "Delete"}
+              </button>
             </li>
           ))}
           {shown.length === 0 && <li className="py-3 text-sm text-slate-400">No documents match “{filter}”.</li>}

@@ -30,6 +30,14 @@ function UserBubble({ text }: { text: string }) {
 function Answer({ message }: { message: ChatMessage }) {
   const [open, setOpen] = useState<number | null>(null);
 
+  if (message.redacted) {
+    return (
+      <div className="max-w-[85%] rounded-2xl border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-500">
+        {message.content}
+      </div>
+    );
+  }
+
   if (message.refused) {
     return (
       <div className="max-w-[85%] rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm">

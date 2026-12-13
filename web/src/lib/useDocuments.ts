@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { DocumentSummary } from "@virallens/shared";
+import type { DeleteDocumentResponse, DocumentSummary } from "@virallens/shared";
 import { api } from "./api";
 
 const POLL_MS = 3000;
@@ -77,9 +77,25 @@ export function useDocuments() {
     [run],
   );
 
+  /** Permanently deletes a document. Returns how many earlier answers were removed, or null on failure. */
+  const deleteDoc = useCallback(
+    async (documentId: string): Promise<number | null> => {
+      setError(null);
+      try {
+        const res = await api<DeleteDocumentResponse>(`/documents/${documentId}`, { method: "DELETE" });
+        await refresh();
+        return res.redactedAnswers;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Couldn't delete the document");
+        return null;
+      }
+    },
+    [refresh],
+  );
+
   const readyCount = docs?.filter((d) => d.status === "ready").length ?? 0;
 
-  return { docs, error, setError, uploading, refresh, uploadNew, uploadVersion, readyCount };
+  return { docs, error, setError, uploading, refresh, uploadNew, uploadVersion, deleteDoc, readyCount };
 }
 
 export type DocumentsState = ReturnType<typeof useDocuments>;

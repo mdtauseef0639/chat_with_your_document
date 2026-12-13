@@ -127,7 +127,13 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-              <DocumentsCard state={docs} />
+              <DocumentsCard
+                state={docs}
+                onDeleted={() => {
+                  // Answers built from the deleted document were removed on the server: reload what's on screen.
+                  if (chatId) void openChat(chatId);
+                }}
+              />
             </div>
           )}
           <div ref={bottom} />

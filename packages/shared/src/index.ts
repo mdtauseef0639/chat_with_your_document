@@ -41,7 +41,15 @@ export interface ChatMessage {
   citations: Citation[];
   /** true when the assistant declined because the documents did not support an answer */
   refused: boolean;
+  /** true when the answer was removed because a document it was based on was deleted */
+  redacted: boolean;
   createdAt: string;
+}
+
+export interface DeleteDocumentResponse {
+  deleted: true;
+  /** How many earlier answers were removed because they were based on this document */
+  redactedAnswers: number;
 }
 
 export interface ChatSummary {

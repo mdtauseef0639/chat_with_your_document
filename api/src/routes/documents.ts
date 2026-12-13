@@ -1,7 +1,8 @@
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
 import mongoose, { Types } from "mongoose";
-import type { DocumentSummary } from "@virallens/shared";
+import type { DeleteDocumentResponse, DocumentSummary } from "@virallens/shared";
+import { deleteDocument } from "../ingest/deleteDocument";
 import { config } from "../config";
 import { currentUserId, requireAuth } from "../auth/requireAuth";
 import { DocumentModel, type DocumentDoc } from "../models/Document";
@@ -130,6 +131,17 @@ documentsRouter.post("/", receiveFile, async (req, res) => {
   } finally {
     await session.endSession();
   }
+});
+
+/** Permanently delete a document: file, all versions, chunks/embeddings, and answers built from it. */
+documentsRouter.delete("/:id", async (req, res) => {
+  const result = await deleteDocument(currentUserId(req), req.params.id);
+  if (!result) {
+    res.status(404).json({ error: "Document not found" });
+    return;
+  }
+  const body: DeleteDocumentResponse = { deleted: true, redactedAnswers: result.redactedAnswers };
+  res.json(body);
 });
 
 /** Upload a newer version of an existing document. The old version keeps answering until the new one is ready. */

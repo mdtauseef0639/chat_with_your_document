@@ -37,6 +37,7 @@ function toChatMessage(m: MessageDoc): ChatMessage {
     role: m.role as ChatMessage["role"],
     content: m.content,
     refused: m.refused,
+    redacted: m.redacted ?? false,
     createdAt: m.createdAt.toISOString(),
     citations: m.citations.map((c) => ({
       ref: c.ref,
