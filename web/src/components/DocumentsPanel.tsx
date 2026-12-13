@@ -155,7 +155,8 @@ function StatusLine({ doc }: { doc: DocumentSummary }) {
   if (doc.status === "failed") {
     return <p className="mt-0.5 text-xs text-red-700">Failed</p>;
   }
-  const details = [`v${doc.versionNumber}`, doc.pageCount ? `${doc.pageCount} pages` : null].filter(Boolean).join(" · ");
+  const pages = doc.pageCount ? `${doc.pageCount} ${doc.pageCount === 1 ? "page" : "pages"}` : null;
+  const details = [`v${doc.versionNumber}`, pages].filter(Boolean).join(" · ");
   return (
     <p className="mt-0.5 text-xs text-stone-500">
       <span className="text-emerald-700">Ready</span> · {details}

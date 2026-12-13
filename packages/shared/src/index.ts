@@ -44,6 +44,12 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+export interface ChatSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
 export interface AskRequest {
   question: string;
   chatId?: string;
@@ -51,7 +57,8 @@ export interface AskRequest {
 
 export interface AskResponse {
   chatId: string;
-  message: ChatMessage;
+  question: ChatMessage;
+  answer: ChatMessage;
 }
 
 export interface ApiError {

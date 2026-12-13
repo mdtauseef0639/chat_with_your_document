@@ -1,10 +1,17 @@
 "use client";
 
+import { useCallback, useState } from "react";
+import type { DocumentSummary } from "@virallens/shared";
 import { useRequireUser } from "@/lib/useUser";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
+import { ChatPanel } from "@/components/ChatPanel";
 
 export default function HomePage() {
   const { user, logout } = useRequireUser();
+  const [hasReadyDocs, setHasReadyDocs] = useState(false);
+  const onDocsChange = useCallback((docs: DocumentSummary[]) => {
+    setHasReadyDocs(docs.some((d) => d.status === "ready"));
+  }, []);
 
   if (!user) {
     return <main className="p-8 text-sm text-stone-500">Loading…</main>;
@@ -21,8 +28,9 @@ export default function HomePage() {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-8">
-        <DocumentsPanel />
+      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 md:grid-cols-[minmax(280px,340px)_1fr] sm:px-6">
+        <DocumentsPanel onChange={onDocsChange} />
+        <ChatPanel canAsk={hasReadyDocs} />
       </main>
     </div>
   );

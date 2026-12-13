@@ -5,6 +5,7 @@ import { config } from "./config";
 import { dbState } from "./db";
 import { authRouter } from "./routes/auth";
 import { documentsRouter } from "./routes/documents";
+import { chatsRouter } from "./routes/chats";
 
 export function createApp() {
   const app = express();
@@ -23,7 +24,7 @@ export function createApp() {
 
   app.use("/auth", authRouter);
   app.use("/documents", documentsRouter);
-  // Next: /chat
+  app.use("/chats", chatsRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
