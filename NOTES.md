@@ -118,6 +118,14 @@ users". Fix: pick from what the key can actually call (`gemini-3.5-flash-lite`: 
 in 27-40s because of default "thinking", or returned 503 overloaded), keep model names in env config, and use minimal
 thinking for transcription. Lesson: verify external API facts against the live API, not the model's memory.
 
+### "Ready" before the search index could see the document
+On the live deployment (Atlas M0), the first question after an upload answered "not found", while the same question
+seconds later answered correctly with a citation. Cause: Atlas Search indexes are eventually consistent, and the AI's
+pipeline marked a document Ready as soon as chunks were written to the collection. Caught by running the same
+end-to-end script against production instead of only locally (local Atlas happened to sync faster). Fix: before
+switching to the new version, poll `$vectorSearch` filtered to that version until its chunks are actually returned
+(up to 60s), then activate.
+
 ## Verified behaviour (manual end-to-end tests)
 - 2-page PDF whose "table" is just positioned text -> stored as a proper Markdown table chunk with its caption,
   verbatim values, correct page numbers, 768-dim embeddings.

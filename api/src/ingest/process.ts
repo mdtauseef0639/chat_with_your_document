@@ -8,6 +8,7 @@ import { deleteFile, readFile } from "../storage/files";
 import { embedTexts } from "../ai/gemini";
 import { parsePdf } from "./parse";
 import { chunkPages, embeddingText } from "./chunk";
+import { VECTOR_INDEX } from "../search/indexes";
 
 /** An error whose message is safe and useful to show the user. */
 export class UserFacingError extends Error {}
@@ -58,7 +59,38 @@ export async function processVersion(version: DocVersionDoc): Promise<void> {
   );
   log(version, `stored ${chunks.length} chunks from ${pages.length} pages`);
 
+  await waitUntilSearchable(version, vectors[0]);
   await activateVersion(version, pages.length);
+}
+
+/**
+ * Atlas Search indexes are eventually consistent: newly inserted chunks become searchable a few
+ * seconds later. Don't report "Ready" (and switch versions) until the new chunks can actually be found,
+ * otherwise the first question right after upload could wrongly answer "not found".
+ */
+async function waitUntilSearchable(version: DocVersionDoc, probeVector: number[], timeoutMs = 60_000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const hits = await Chunk.aggregate([
+      {
+        $vectorSearch: {
+          index: VECTOR_INDEX,
+          path: "embedding",
+          queryVector: probeVector,
+          numCandidates: 20,
+          limit: 1,
+          filter: { userId: version.userId, versionId: version._id },
+        },
+      },
+      { $project: { _id: 1 } },
+    ]).catch(() => []);
+    if (hits.length > 0) {
+      log(version, `searchable after ${Math.round((Date.now() - start) / 1000)}s`);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  log(version, "search index still catching up after 60s; activating anyway");
 }
 
 /**
