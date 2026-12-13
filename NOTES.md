@@ -77,3 +77,18 @@ make the Docker host port configurable (`WEB_PORT`). Lesson: assert on content, 
 The AI's first worker retried every failure up to 3 times with backoff. Testing an upload without an API key showed
 the document stuck in "processing" for ~90 seconds before failing, for an error no retry can fix. Fix: classify
 errors: retry only rate limits and 5xx; fail immediately on bad input, missing key, or 400/401/403.
+
+### Out-of-date model names
+The AI defaulted to `gemini-2.5-flash` from its training knowledge. Before the first real test, a check against the
+API's live `models.list` plus a one-word request per model showed `gemini-2.5-flash` is "no longer available to new
+users". Fix: pick from what the key can actually call (`gemini-3.5-flash-lite`: ~1s; the bigger flash models answered
+in 27-40s because of default "thinking", or returned 503 overloaded), keep model names in env config, and use minimal
+thinking for transcription. Lesson: verify external API facts against the live API, not the model's memory.
+
+## Verified behaviour (manual end-to-end tests)
+- 2-page PDF whose "table" is just positioned text -> stored as a proper Markdown table chunk with its caption,
+  verbatim values, correct page numbers, 768-dim embeddings.
+- Upload v2 of a document (leave 18 -> 24 days): during processing the document stays ready on v1 (`updating`);
+  after the switch only v2's chunks exist ("18 days" appears 0 times), v1's version record and PDF are deleted.
+- Other users: list is empty, GET / new version on someone else's document -> 404. Fake PDF / no file -> 400.
+- Failed processing removes the file, chunks and version, and shows the reason on the document.

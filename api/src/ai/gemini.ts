@@ -1,4 +1,4 @@
-import { GoogleGenAI, ApiError } from "@google/genai";
+import { GoogleGenAI, ApiError, ThinkingLevel } from "@google/genai";
 import { config } from "../config";
 
 let client: GoogleGenAI | null = null;
@@ -30,9 +30,14 @@ export async function withRetry<T>(label: string, fn: () => Promise<T>, maxAttem
   }
 }
 
-/** Extra config for 2.5-series models: no "thinking" for mechanical tasks (faster, cheaper). */
+/**
+ * Minimal "thinking" for mechanical tasks (transcription): much faster, same quality.
+ * 2.5-series models use a token budget; 3.x models use a thinking level.
+ */
 export function noThinking(model: string) {
-  return model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {};
+  if (model.startsWith("gemini-2.5")) return { thinkingConfig: { thinkingBudget: 0 } };
+  if (/^gemini-[3-9]/.test(model)) return { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } };
+  return {};
 }
 
 type EmbedTask = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";

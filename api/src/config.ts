@@ -8,8 +8,9 @@ const EnvSchema = z.object({
   JWT_SECRET: z.string().min(16, "JWT_SECRET must be at least 16 characters"),
   GEMINI_API_KEY: z.string().default(""),
   // Model names are configurable so a renamed/retired model is an env change, not a code change.
-  GEMINI_PARSE_MODEL: z.string().default("gemini-2.5-flash"),
-  GEMINI_CHAT_MODEL: z.string().default("gemini-2.5-flash"),
+  // (gemini-2.5-flash is no longer offered to new API keys; checked against models.list on 2026-12-13.)
+  GEMINI_PARSE_MODEL: z.string().default("gemini-3.5-flash-lite"),
+  GEMINI_CHAT_MODEL: z.string().default("gemini-3.5-flash-lite"),
   GEMINI_EMBED_MODEL: z.string().default("gemini-embedding-001"),
   EMBED_DIMENSIONS: z.coerce.number().int().default(768),
   MAX_UPLOAD_MB: z.coerce.number().default(25),
