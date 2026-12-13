@@ -3,11 +3,15 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { config } from "./config";
 import { dbState } from "./db";
+import { authRouter } from "./routes/auth";
 
 export function createApp() {
   const app = express();
 
   app.disable("x-powered-by");
+  // Requests arrive through the Next.js rewrite (one proxy hop): use its X-Forwarded-For
+  // so rate limiting sees the real client IP instead of the Next.js server's.
+  app.set("trust proxy", 1);
   app.use(cors({ origin: config.WEB_ORIGIN, credentials: true }));
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
@@ -16,7 +20,8 @@ export function createApp() {
     res.json({ ok: true, db: dbState() });
   });
 
-  // Routes are added here as we build: /auth, /documents, /chat
+  app.use("/auth", authRouter);
+  // Next: /documents, /chat
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });

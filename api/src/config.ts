@@ -9,6 +9,12 @@ const EnvSchema = z.object({
   GEMINI_API_KEY: z.string().default(""),
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
   NODE_ENV: z.string().default("development"),
+  // Only send the session cookie over HTTPS. Must be "true" when deployed behind HTTPS,
+  // "false" for http://localhost (browsers drop Secure cookies on plain HTTP).
+  COOKIE_SECURE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
